@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { CheckReport, RiskLevel, Severity } from "@/lib/types";
+import type { CheckItem, CheckReport, CheckStatus, Confidence, RiskLevel, Severity, UrlReport } from "@/lib/types";
 
 const LEVEL_STYLE: Record<RiskLevel, { band: string; chip: string; label: string }> = {
   high: { band: "bg-red-700 text-white", chip: "bg-red-100 text-red-800", label: "High risk" },
@@ -74,14 +74,16 @@ export function Checker() {
   }, []);
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-8 sm:pt-14">
+    <div className="mx-auto w-full max-w-xl px-4 pt-8 sm:pt-14">
       <header className="mb-6">
         <div className="flex items-center gap-2">
-          <img src="/icon-192.png" alt="" width={32} height={32} className="rounded-lg" />
-          <h1 className="text-2xl font-semibold tracking-tight">ScamLens</h1>
+          <img src="/icon-192.png" alt="" width={28} height={28} className="rounded-lg" />
+          <span className="text-lg font-semibold tracking-tight">ScamLens</span>
+          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-900">Free</span>
         </div>
+        <h1 className="mt-4 text-[1.7rem] font-semibold leading-tight tracking-tight sm:text-3xl">Is this link legit? Check it before you click.</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-stone-600">
-          Got a link, SMS, WhatsApp message or email that feels off? Paste it here and see the warning signs before you click, pay or reply.
+          Paste a suspicious link, SMS, WhatsApp message or email. In seconds you get a trust score, how sure we are, and every check we ran: scam lists, fake bank websites, website age, hidden redirects and pages that ask for your BVN, OTP or PIN.
         </p>
       </header>
 
@@ -161,11 +163,118 @@ export function Checker() {
 
       {report && <Result report={report} refEl={resultRef} />}
 
-      <footer className="mt-12 text-xs leading-relaxed text-stone-500">
-        ScamLens gives a risk estimate, not a guarantee. It never calls anything &quot;safe&quot;. Your message text is checked and then discarded; it isn&apos;t stored.
-        Threat data: URLhaus (abuse.ch), OpenPhish community feed, RDAP and crt.sh.
-      </footer>
-    </main>
+    </div>
+  );
+}
+
+const STATUS_ICON: Record<CheckStatus, { icon: string; cls: string; sr: string }> = {
+  pass: { icon: "✓", cls: "bg-emerald-100 text-emerald-800", sr: "Passed" },
+  warn: { icon: "!", cls: "bg-amber-100 text-amber-900", sr: "Warning" },
+  fail: { icon: "✕", cls: "bg-red-100 text-red-800", sr: "Failed" },
+  unknown: { icon: "?", cls: "bg-stone-200 text-stone-600", sr: "Couldn't check" },
+};
+
+const CONF_LABEL: Record<Confidence, string> = { high: "High confidence", medium: "Medium confidence", low: "Low confidence" };
+
+function TrustMeter({ score, level }: { score: number; level: RiskLevel }) {
+  const bar = level === "high" ? "bg-red-600" : level === "suspicious" ? "bg-amber-500" : "bg-emerald-600";
+  return (
+    <div>
+      <div className="flex items-baseline gap-1">
+        <span className="text-4xl font-semibold tabular-nums">{score}</span>
+        <span className="text-sm text-stone-500">/ 100</span>
+      </div>
+      <div className="mt-1 text-xs font-medium uppercase tracking-wide text-stone-500">Trust score</div>
+      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-stone-200" role="meter" aria-valuenow={score} aria-valuemin={0} aria-valuemax={100} aria-label="Trust score">
+        <div className={`h-full ${bar}`} style={{ width: `${Math.max(3, score)}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function ConfidenceBox({ confidence, reason }: { confidence: Confidence; reason: string }) {
+  const dots = confidence === "high" ? 3 : confidence === "medium" ? 2 : 1;
+  return (
+    <div>
+      <div className="flex items-center gap-1.5" aria-hidden>
+        {[1, 2, 3].map((i) => (
+          <span key={i} className={`h-2.5 w-6 rounded-full ${i <= dots ? "bg-stone-800" : "bg-stone-200"}`} />
+        ))}
+      </div>
+      <div className="mt-2 text-sm font-semibold">{CONF_LABEL[confidence]}</div>
+      <p className="mt-0.5 text-[13px] leading-snug text-stone-600">{reason}</p>
+    </div>
+  );
+}
+
+function Checks({ checks }: { checks: CheckItem[] }) {
+  const passed = checks.filter((c) => c.status === "pass").length;
+  return (
+    <div>
+      <h3 className="mb-2 flex items-baseline justify-between text-sm font-semibold">
+        <span>What we checked</span>
+        <span className="text-xs font-normal text-stone-500">{passed} of {checks.length} passed</span>
+      </h3>
+      <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200">
+        {checks.map((c) => {
+          const st = STATUS_ICON[c.status];
+          return (
+            <li key={c.id} className="flex gap-3 px-3 py-2.5">
+              <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${st.cls}`}>
+                <span aria-hidden>{st.icon}</span>
+                <span className="sr-only">{st.sr}</span>
+              </span>
+              <div className="min-w-0">
+                <div className="text-[14px] font-medium">{c.label}</div>
+                <div className="text-[13px] leading-snug text-stone-600">{c.detail}</div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function fmtAge(d?: number) {
+  if (d === undefined) return undefined;
+  if (d < 60) return `${d} days`;
+  if (d < 730) return `${Math.round(d / 30)} months`;
+  return `${Math.floor(d / 365)} years`;
+}
+
+function SiteCard({ u }: { u: UrlReport }) {
+  const s = u.site;
+  const rows: Array<[string, string | undefined]> = [
+    ["Website", s.finalHost ?? u.hostname],
+    ["Official site of", s.officialOf],
+    ["Opened link", u.inputUrl],
+    ["Ends up at", u.finalUrl && u.finalUrl !== u.inputUrl ? u.finalUrl : undefined],
+    ["Redirect jumps", u.redirectChain.length > 1 ? String(u.redirectChain.length - 1) : undefined],
+    ["Page title", u.pageTitle],
+    ["Age", s.freeHosting ? "Unknown (free hosting)" : fmtAge(s.ageDays)],
+    ["Registered on", s.registeredOn],
+    ["Expires on", s.expiresOn],
+    ["Registrar", s.registrar],
+    ["Owner country", s.registrantCountry],
+    ["Hosted by", s.hostingNetwork ? `${s.hostingNetwork}${s.hostingCountry ? ` (${s.hostingCountry})` : ""}` : undefined],
+    ["Server IP", s.ip],
+    ["HTTPS certificate", s.https ? `${s.https.valid ? "Valid" : "Invalid"}${s.https.issuer ? `, issued by ${s.https.issuer}` : ""}${s.https.validTo ? `, until ${s.https.validTo}` : ""}` : undefined],
+  ];
+  return (
+    <details className="rounded-xl bg-stone-50 p-3 text-sm" open>
+      <summary className="cursor-pointer font-semibold">About this website</summary>
+      <dl className="mt-2 grid grid-cols-[8.5rem_1fr] gap-x-2 gap-y-1.5 text-[13px]">
+        {rows
+          .filter(([, v]) => v)
+          .map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="text-stone-500">{k}</dt>
+              <dd className="break-all">{v}</dd>
+            </div>
+          ))}
+      </dl>
+    </details>
   );
 }
 
@@ -173,12 +282,12 @@ function Result({ report, refEl }: { report: CheckReport; refEl: React.RefObject
   const st = LEVEL_STYLE[report.level];
   const [showAll, setShowAll] = useState(false);
   const reasons = report.reasons.filter((r) => r.id !== "fetch_error" || report.reasons.length === 1);
-  const shown = showAll ? reasons : reasons.slice(0, 5);
+  const shown = showAll ? reasons : reasons.slice(0, 4);
 
   const shareText =
-    `ScamLens check: ${st.label.toUpperCase()}\n${report.summary}\n\n` +
+    `ScamLens check: ${st.label.toUpperCase()} (trust score ${report.trustScore}/100, ${CONF_LABEL[report.confidence].toLowerCase()})\n${report.summary}\n\n` +
     report.whatToDo.slice(0, 3).map((w) => `• ${w}`).join("\n") +
-    (typeof window !== "undefined" ? `\n\nCheck yours: ${window.location.origin}` : "");
+    (typeof window !== "undefined" ? `\n\nCheck any link free: ${window.location.origin}` : "");
 
   return (
     <section ref={refEl} className="mt-6 scroll-mt-4 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm" aria-live="polite">
@@ -187,11 +296,18 @@ function Result({ report, refEl }: { report: CheckReport; refEl: React.RefObject
         <h2 className="mt-1 text-xl font-semibold leading-snug">{report.headline}</h2>
       </div>
       <div className="space-y-5 p-5">
+        <div className="grid grid-cols-2 gap-5 rounded-xl border border-stone-200 p-4">
+          <TrustMeter score={report.trustScore} level={report.level} />
+          <ConfidenceBox confidence={report.confidence} reason={report.confidenceReason} />
+        </div>
+
         <p className="text-[15px] leading-relaxed">{report.summary}</p>
+
+        {report.checks.length > 0 && <Checks checks={report.checks} />}
 
         {reasons.length > 0 && (
           <div>
-            <h3 className="mb-2 text-sm font-semibold">Why</h3>
+            <h3 className="mb-2 text-sm font-semibold">Why we rated it this way</h3>
             <ul className="space-y-2">
               {shown.map((r, i) => (
                 <li key={r.id + i} className="flex gap-2.5 text-[14px] leading-relaxed text-stone-700">
@@ -200,7 +316,7 @@ function Result({ report, refEl }: { report: CheckReport; refEl: React.RefObject
                 </li>
               ))}
             </ul>
-            {reasons.length > 5 && (
+            {reasons.length > 4 && (
               <button onClick={() => setShowAll(!showAll)} className="mt-2 text-sm text-emerald-900 underline">
                 {showAll ? "Show fewer" : `Show all ${reasons.length} reasons`}
               </button>
@@ -217,47 +333,9 @@ function Result({ report, refEl }: { report: CheckReport; refEl: React.RefObject
           </ol>
         </div>
 
-        {report.urls.length > 0 && (
-          <details className="rounded-xl bg-stone-50 p-3 text-sm">
-            <summary className="cursor-pointer font-medium">Link details</summary>
-            <div className="mt-2 space-y-3">
-              {report.urls.map((u) => (
-                <dl key={u.inputUrl} className="grid grid-cols-[7rem_1fr] gap-x-2 gap-y-1 break-all text-[13px]">
-                  <dt className="text-stone-500">Link</dt>
-                  <dd className="font-mono">{u.inputUrl}</dd>
-                  {u.finalUrl && u.finalUrl !== u.inputUrl && (
-                    <>
-                      <dt className="text-stone-500">Ends up at</dt>
-                      <dd className="font-mono">{u.finalUrl}</dd>
-                    </>
-                  )}
-                  {u.redirectChain.length > 1 && (
-                    <>
-                      <dt className="text-stone-500">Jumps</dt>
-                      <dd>{u.redirectChain.length - 1}</dd>
-                    </>
-                  )}
-                  {u.pageTitle && (
-                    <>
-                      <dt className="text-stone-500">Page title</dt>
-                      <dd>{u.pageTitle}</dd>
-                    </>
-                  )}
-                  {u.domainAgeDays !== undefined && (
-                    <>
-                      <dt className="text-stone-500">Domain age</dt>
-                      <dd>{u.domainAgeDays < 60 ? `${u.domainAgeDays} days` : `${Math.round(u.domainAgeDays / 30)} months`}</dd>
-                    </>
-                  )}
-                  <dt className="text-stone-500">Rating</dt>
-                  <dd>
-                    <span className={`rounded px-1.5 py-0.5 text-xs ${LEVEL_STYLE[u.level].chip}`}>{LEVEL_STYLE[u.level].label}</span>
-                  </dd>
-                </dl>
-              ))}
-            </div>
-          </details>
-        )}
+        {report.urls.map((u) => (
+          <SiteCard key={u.inputUrl} u={u} />
+        ))}
 
         {(report.phones.length > 0 || report.accountNumbers.length > 0) && (
           <p className="text-[13px] text-stone-600">
@@ -276,14 +354,14 @@ function Result({ report, refEl }: { report: CheckReport; refEl: React.RefObject
           >
             Share result on WhatsApp
           </a>
-          <button
-            onClick={() => navigator.clipboard?.writeText(shareText)}
-            className="rounded-xl border border-stone-300 px-4 py-2 text-sm"
-          >
+          <button onClick={() => navigator.clipboard?.writeText(shareText)} className="rounded-xl border border-stone-300 px-4 py-2 text-sm">
             Copy result
           </button>
         </div>
-        {report.aiWritten && <p className="text-[11px] text-stone-400">Summary written with Claude from the signals above.</p>}
+        <p className="text-[11px] leading-relaxed text-stone-400">
+          Checked {new Date(report.checkedAt).toLocaleString()}. The trust score is an estimate from the checks above, not a guarantee.
+          {report.aiWritten ? " Summary written with Claude from these checks." : ""}
+        </p>
       </div>
     </section>
   );

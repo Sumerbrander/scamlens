@@ -288,6 +288,15 @@ export async function feedStatus(samples = 1) {
   };
 }
 
+/** Threat sources that actually loaded (so we can say what was checked). */
+export function loadedThreatSources(): string[] {
+  const out: string[] = [];
+  if (feeds.openphish?.urls.size) out.push("OpenPhish");
+  if (feeds.urlhaus?.urls.size) out.push("URLhaus");
+  if (process.env.GOOGLE_SAFE_BROWSING_KEY) out.push("Google Safe Browsing");
+  return out;
+}
+
 export interface ThreatHit {
   source: string;
   match: "url" | "host";

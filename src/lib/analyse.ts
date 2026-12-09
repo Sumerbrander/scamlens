@@ -4,12 +4,15 @@
 import { parse } from "tldts";
 import { extract } from "./extract";
 import { analyseUrlStatic, FREE_HOSTS } from "./urlHeuristics";
-import { domainAgeDays, fetchPage, pageSignals, threatLookup } from "./network";
+import { fetchPage, loadedThreatSources, pageSignals, threatLookup } from "./network";
+import { certInfo, domainInfo, hostingInfo, DomainInfo, HostingInfo } from "./siteInfo";
+import { buildMessageChecks, buildUrlChecks, confidenceFor, trustScore } from "./trust";
 import { scanText } from "./textPatterns";
 import { maxLevel, scoreSignals, sortSignals } from "./score";
 import { BRANDS, brandForOfficialDomain } from "./brands";
 import { checkLookalike } from "./lookalike";
-import { CheckReport, RiskLevel, Signal, UrlReport } from "./types";
+import { isBlockedHostname } from "./ssrf";
+import { CheckReport, Confidence, RiskLevel, Signal, UrlReport } from "./types";
 import { writeWithClaude } from "./aiReport";
 
 const MAX_URLS = 5;
@@ -59,10 +62,19 @@ async function analyseUrl(url: string, threatHits: Awaited<ReturnType<typeof thr
   const finalHost = finalUrl ? new URL(finalUrl).hostname : s.hostname;
   const onFreeHost = FREE_HOSTS.has(finalReg) || [...FREE_HOSTS].some((h) => finalHost.endsWith("." + h));
 
+  // Run site lookups in parallel with page analysis.
+  const reachable = !isBlockedHostname(finalHost);
+  const certP = reachable ? certInfo(finalHost) : Promise.resolve(undefined);
+  const hostingP: Promise<HostingInfo> = reachable ? hostingInfo(finalHost) : Promise.resolve({});
+  const skipAge = finalOfficial || !!brandForOfficialDomain(finalReg) || onFreeHost;
+  const domainP: Promise<DomainInfo> = onFreeHost ? Promise.resolve({}) : domainInfo(finalReg);
+
+  let sensitiveFields: string[] = [];
   let pageTitle: string | undefined;
   if (page.html && finalUrl) {
     const ps = pageSignals(page.html, finalUrl, BRANDS.map((b) => b.name));
     pageTitle = ps.title;
+    sensitiveFields = ps.sensitiveFields;
     const title = ps.title ?? "";
     // Hosting providers (Cloudflare, Google, etc.) already replaced the page with a phishing warning.
     if (/suspected phishing|phishing (site|warning|attempt)|deceptive site|dangerous site|reported (as )?(phishing|malicious)|site (has been )?(suspended|disabled) for (abuse|phishing)/i.test(title)) {
@@ -104,16 +116,16 @@ async function analyseUrl(url: string, threatHits: Awaited<ReturnType<typeof thr
     signals.push({ id: "fetch_error", weight: 0, severity: "info", text: `We couldn't open the page: ${page.error}` });
   }
 
-  let ageDays: number | undefined;
+  const [domain, hosting, cert] = await Promise.all([domainP, hostingP, certP]);
+  const ageDays = domain.ageDays;
   // Domain age says nothing about a page on shared hosting (pages.dev is old; the page isn't).
-  if (!finalOfficial && !brandForOfficialDomain(finalReg) && !onFreeHost) {
-    const age = await domainAgeDays(finalReg);
-    ageDays = age.days;
-    if (age.days !== undefined) {
-      if (age.days < 30) signals.push({ id: "very_new_domain", weight: 30, severity: "warning", text: `The website was set up only ${age.days} day${age.days === 1 ? "" : "s"} ago (from ${age.source}). Most scam sites are less than a month old.` });
-      else if (age.days < 180) signals.push({ id: "new_domain", weight: 12, severity: "info", text: `The website is fairly new: about ${Math.round(age.days / 30)} months old (from ${age.source}).` });
-      else if (age.days > 365 * 3) signals.push({ id: "old_domain", weight: -10, severity: "good", text: `The website has existed for over ${Math.floor(age.days / 365)} years.` });
-    }
+  if (!skipAge && ageDays !== undefined) {
+    if (ageDays < 30) signals.push({ id: "very_new_domain", weight: 30, severity: "warning", text: `The website was set up only ${ageDays} day${ageDays === 1 ? "" : "s"} ago (from ${domain.ageSource}). Most scam sites are less than a month old.` });
+    else if (ageDays < 180) signals.push({ id: "new_domain", weight: 12, severity: "info", text: `The website is fairly new: about ${Math.round(ageDays / 30)} months old (from ${domain.ageSource}).` });
+    else if (ageDays > 365 * 3) signals.push({ id: "old_domain", weight: -10, severity: "good", text: `The website has existed for over ${Math.floor(ageDays / 365)} years.` });
+  }
+  if (cert && !cert.valid && !page.certError && cert.error && !/timeout|ECONN|blocked|ENOTFOUND/i.test(cert.error) && (finalUrl ?? url).startsWith("https:")) {
+    signals.push({ id: "bad_cert", weight: 15, severity: "warning", text: "The site's security certificate is invalid or doesn't match its name." });
   }
 
   const hits = [...(threatHits.get(url) ?? []), ...(finalUrl ? threatHits.get(finalUrl) ?? [] : [])];
@@ -126,6 +138,40 @@ async function analyseUrl(url: string, threatHits: Awaited<ReturnType<typeof thr
   }
 
   const { score, level } = scoreSignals(signals);
+  const officialBrand = finalOfficial ? (checkLookalike(finalHost).official?.name ?? s.lookalike.official?.name) : undefined;
+  const site = {
+    domain: finalReg,
+    finalHost,
+    registeredOn: domain.registeredOn,
+    expiresOn: domain.expiresOn,
+    ageDays,
+    ageSource: domain.ageSource,
+    registrar: domain.registrar,
+    registrantCountry: domain.registrantCountry,
+    hostingNetwork: hosting.network,
+    hostingCountry: hosting.country,
+    ip: hosting.ip,
+    https: cert && (cert.valid || cert.issuer) ? { valid: cert.valid, issuer: cert.issuer, validTo: cert.validTo, daysOld: cert.daysOld } : undefined,
+    officialOf: officialBrand,
+    freeHosting: onFreeHost,
+  };
+  const evidence = {
+    signals,
+    level,
+    site,
+    threatSourcesChecked: threatHits.size ? loadedThreatSources() : [],
+    threatsSkipped: threatHits.size === 0,
+    threatHit: urlHit?.source,
+    pageLoaded: !!page.html || !!page.download,
+    pageError: page.error,
+    sensitiveFields,
+    redirects: finalUrl && parse(new URL(finalUrl).hostname).domain !== s.registrable ? 1 : 0,
+    finalHost,
+    isShortener: s.isShortener,
+    download: !!page.download,
+  };
+  const checks = buildUrlChecks(evidence);
+  const conf = confidenceFor(evidence, checks);
   const report: UrlReport = {
     inputUrl: url,
     finalUrl,
@@ -138,6 +184,11 @@ async function analyseUrl(url: string, threatHits: Awaited<ReturnType<typeof thr
     signals: sortSignals(signals),
     level,
     score,
+    trustScore: trustScore(evidence, score),
+    confidence: conf.confidence,
+    confidenceReason: conf.reason,
+    checks,
+    site,
   };
   cache.set(ck, { at: Date.now(), report });
   if (cache.size > 2000) cache.delete(cache.keys().next().value!);
@@ -214,7 +265,9 @@ export async function runCheck(input: string, opts: { useAi?: boolean; skipThrea
   ]).filter((s) => s.weight !== 0 || s.id === "fetch_error");
 
   const ids = new Set(allSignals.map((s) => s.id));
+  const overall = overallTrust(level, urlReports, msgSignals, isJustLink);
   const report: CheckReport = {
+    ...overall,
     level,
     score,
     headline: HEADLINES[level],
@@ -239,6 +292,31 @@ export async function runCheck(input: string, opts: { useAi?: boolean; skipThrea
     }
   }
   return report;
+}
+
+function overallTrust(level: RiskLevel, urls: UrlReport[], msgSignals: Signal[], isJustLink: boolean) {
+  const msgChecks = isJustLink ? [] : buildMessageChecks(msgSignals);
+  if (!urls.length) {
+    const strong = msgSignals.some((s) => s.severity === "critical");
+    const score = scoreSignals(msgSignals).score;
+    const trust = level === "high" ? Math.max(1, 20 - Math.floor(score / 10)) : level === "suspicious" ? Math.max(21, 59 - score) : 70;
+    const confidence: Confidence = strong ? "high" : msgSignals.length ? "medium" : "low";
+    const reason = strong
+      ? "The message matches well-known scam tricks."
+      : msgSignals.length
+        ? "Some scam-like wording, but nothing conclusive."
+        : "We only look for known scam patterns in text. A message without links gives us little to check, so stay careful.";
+    return { trustScore: trust, confidence, confidenceReason: reason, checks: msgChecks };
+  }
+  // Worst link drives the result.
+  const worst = [...urls].sort((a, b) => a.trustScore - b.trustScore)[0];
+  let trust = worst.trustScore;
+  if (level === "high" && trust > 20) trust = 20;
+  else if (level === "suspicious" && trust > 59) trust = 59;
+  const msgStrong = msgSignals.some((s) => s.severity === "critical");
+  const confidence: Confidence = worst.level === level ? worst.confidence : msgStrong ? "high" : "medium";
+  const reason = worst.level === level ? worst.confidenceReason : "The message itself matches well-known scam tricks.";
+  return { trustScore: trust, confidence, confidenceReason: reason, checks: [...msgChecks.filter((c) => c.status !== "pass"), ...worst.checks] };
 }
 
 function templateSummary(r: CheckReport, messageOnly: boolean): string {
