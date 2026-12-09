@@ -39,3 +39,7 @@ describe("message patterns: regressions from evals", () => {
     expect(ids("I'm stranded at the airport, please send N30,000")).toContain("emergency_money");
   });
 });
+
+it("catches 'your BVN is blocked'", () => {
+  expect(ids("Your BVN is blocked, verify now")).toContain("account_threat");
+});

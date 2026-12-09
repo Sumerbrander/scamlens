@@ -26,7 +26,7 @@ const RULES: Rule[] = [
   {
     id: "account_threat", weight: 25, severity: "warning",
     patterns: [
-      /\b(account|line|sim|card|wallet|profile)\b[^.\n]{0,40}\b(will be|has been|is|have been)\b[^.\n]{0,20}\b(blocked|suspended|restricted|deactivated|frozen|barred|closed|disabled|locked)/i,
+      /\b(account|line|sim|card|wallet|profile|bvn|nin)\b[^.\n]{0,40}\b(will be|has been|is|have been)\b[^.\n]{0,20}\b(blocked|suspended|restricted|deactivated|frozen|barred|closed|disabled|locked)/i,
       /\b(blocked|suspended|restricted|deactivated|frozen|barred)\b[^.\n]{0,30}\b(account|line|sim|bvn|card)/i,
     ],
     text: "It threatens that your account, card or SIM will be blocked. Scammers use fear to make you act before you think.",

@@ -268,6 +268,20 @@ async function loadFeed(name: string, url: string): Promise<FeedCache | undefine
   }
 }
 
+export async function feedStatus() {
+  const [urlhaus, openphish] = await Promise.all([
+    loadFeed("urlhaus", "https://urlhaus.abuse.ch/downloads/text_online/"),
+    loadFeed("openphish", "https://openphish.com/feed.txt"),
+  ]);
+  const sample = (f?: FeedCache) => (f ? [...f.urls].slice(0, 1) : []);
+  return {
+    urlhaus: { urls: urlhaus?.urls.size ?? 0, sample: sample(urlhaus) },
+    openphish: { urls: openphish?.urls.size ?? 0, sample: sample(openphish) },
+    safeBrowsing: !!process.env.GOOGLE_SAFE_BROWSING_KEY,
+    claude: !!process.env.ANTHROPIC_API_KEY,
+  };
+}
+
 export interface ThreatHit {
   source: string;
   match: "url" | "host";
