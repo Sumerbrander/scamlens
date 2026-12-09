@@ -49,13 +49,15 @@ export function buildUrlChecks(e: UrlEvidence): CheckItem[] {
 
   // 4. HTTPS
   const https = e.site.https;
-  if (has(sig, "bad_cert") || (https && !https.valid)) c.push({ id: "https", label: "Secure connection (HTTPS)", status: "fail", detail: "The security certificate is invalid or doesn't match the site." });
+  if (https?.valid) c.push({ id: "https", label: "Secure connection (HTTPS)", status: "pass", detail: `Valid certificate${https.issuer ? ` from ${https.issuer}` : ""}. Note: scam sites can have this too; it only means the connection is encrypted.` });
+  else if (has(sig, "bad_cert") || (https && !https.valid)) c.push({ id: "https", label: "Secure connection (HTTPS)", status: "fail", detail: "The security certificate is invalid or doesn't match the site." });
   else if (https?.valid) c.push({ id: "https", label: "Secure connection (HTTPS)", status: "pass", detail: `Valid certificate${https.issuer ? ` from ${https.issuer}` : ""}. Note: scam sites can have this too; it only means the connection is encrypted.` });
   else c.push({ id: "https", label: "Secure connection (HTTPS)", status: "unknown", detail: "Couldn't check the certificate." });
 
   // 5. Where the link goes
   if (e.redirects > 0) c.push({ id: "redirects", label: "Where the link really goes", status: e.isShortener ? "warn" : "warn", detail: `It jumps to another website: ${e.finalHost}.` });
   else if (e.isShortener) c.push({ id: "redirects", label: "Where the link really goes", status: "warn", detail: "Shortened link; we couldn't see where it leads." });
+  else if (!e.pageLoaded) c.push({ id: "redirects", label: "Where the link really goes", status: "unknown", detail: "Couldn't open the link to follow it." });
   else c.push({ id: "redirects", label: "Where the link really goes", status: "pass", detail: "Opens the website shown in the link, with no hidden jumps." });
 
   // 6. Page content
@@ -77,7 +79,7 @@ export function buildUrlChecks(e: UrlEvidence): CheckItem[] {
 
   // 8. Hosting
   if (e.site.hostingNetwork || e.site.hostingCountry) {
-    c.push({ id: "hosting", label: "Where it's hosted", status: e.site.freeHosting ? "warn" : "pass", detail: `${e.site.hostingNetwork ?? "Unknown network"}${e.site.hostingCountry ? ` (${e.site.hostingCountry})` : ""}${e.site.freeHosting ? ", on a free site builder" : ""}.` });
+    c.push({ id: "hosting", label: "Where it's hosted", status: e.site.freeHosting ? "warn" : "pass", detail: `${(e.site.hostingNetwork ?? "Unknown network").replace(/\.$/, "")}${e.site.hostingCountry ? ` (${e.site.hostingCountry})` : ""}${e.site.freeHosting ? ", on a free site builder" : ""}.` });
   }
   return c;
 }

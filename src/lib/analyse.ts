@@ -137,6 +137,11 @@ async function analyseUrl(url: string, threatHits: Awaited<ReturnType<typeof thr
     signals.push({ id: "threat_list_host", weight: 35, severity: "warning", text: `Other links on this website are on the ${hostHit.source} list of known scam or malware links.` });
   }
 
+  // Our direct TLS check is the authority; drop a page-fetch certificate complaint it contradicts.
+  if (cert?.valid) {
+    const i = signals.findIndex((x) => x.id === "bad_cert");
+    if (i >= 0) signals.splice(i, 1);
+  }
   const { score, level } = scoreSignals(signals);
   const officialBrand = finalOfficial ? (checkLookalike(finalHost).official?.name ?? s.lookalike.official?.name) : undefined;
   const site = {
