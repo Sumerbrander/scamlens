@@ -1,7 +1,7 @@
 import { RiskLevel, Signal } from "./types";
 
 // Any one of these is enough for "high" on its own.
-const DECISIVE = new Set(["threat_list_url", "lookalike", "secrets_on_unofficial", "asks_secrets", "download_link", "download_served", "wrong_transfer"]);
+const DECISIVE = new Set(["threat_list_url", "lookalike", "secrets_on_unofficial", "asks_secrets", "download_link", "download_served", "wrong_transfer", "provider_warning"]);
 
 export function scoreSignals(signals: Signal[]): { score: number; level: RiskLevel } {
   const score = Math.max(0, Math.min(100, signals.reduce((s, x) => s + x.weight, 0)));

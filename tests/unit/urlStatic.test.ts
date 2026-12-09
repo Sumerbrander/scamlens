@@ -24,3 +24,18 @@ describe("static URL analysis", () => {
     expect(analyseUrlStatic("https://cbn-grant-portal.netlify.app/").signals.map((s) => s.id)).toEqual(expect.arrayContaining(["free_host", "lookalike"]));
   });
 });
+
+describe("throwaway free-hosting pages", () => {
+  it("spots machine-generated subdomains on free hosts", () => {
+    for (const u of ["http://f4bq1-00t-ovkn-e0gwl-08122026-aa.pages.dev", "http://qeltrazoventhis-morquendolarium-plavexorinthius-zuntharix.pages.dev", "http://abc-13.zitalaisha6y7709ing9.workers.dev"]) {
+      const ids = analyseUrlStatic(u).signals.map((s) => s.id);
+      expect(ids, u).toContain("random_subdomain");
+      expect(level(u), u).not.toBe("low");
+    }
+  });
+  it("leaves ordinary free-hosted project names alone", () => {
+    for (const u of ["https://my-portfolio.netlify.app", "https://ade-photos.pages.dev", "https://docs-site.github.io"]) {
+      expect(analyseUrlStatic(u).signals.map((s) => s.id), u).not.toContain("random_subdomain");
+    }
+  });
+});

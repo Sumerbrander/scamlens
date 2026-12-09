@@ -52,6 +52,21 @@ export interface StaticUrlAnalysis {
   signals: Signal[];
 }
 
+/** Long gibberish, digit/letter mixes, or many hyphenated chunks: auto-generated names. */
+export function looksRandom(sub: string): boolean {
+  const label = sub.split(".").filter((l) => l !== "www").pop() ?? "";
+  if (!label) return false;
+  const digits = (label.match(/\d/g) ?? []).length;
+  const chunks = label.split("-").filter(Boolean);
+  if (label.length >= 24) return true;
+  if (digits >= 3 && /[a-z]/.test(label) && label.length >= 10) return true;
+  if (chunks.length >= 4) return true;
+  // Few vowels across a long label
+  const letters = label.replace(/[^a-z]/g, "");
+  const vowels = (letters.match(/[aeiou]/g) ?? []).length;
+  return letters.length >= 12 && vowels / letters.length < 0.2;
+}
+
 function safeDecode(s: string): string {
   try {
     return decodeURIComponent(s);
@@ -103,6 +118,10 @@ export function analyseUrlStatic(rawUrl: string): StaticUrlAnalysis {
   }
   if (FREE_HOSTS.has(registrable) || [...FREE_HOSTS].some((h) => hostname.endsWith("." + h))) {
     signals.push({ id: "free_host", weight: 15, severity: "info", text: `The page is on a free website builder or hosting service (${registrable}), where anyone can publish a page in minutes. Banks and government agencies don't use these.` });
+  }
+  const onFree = FREE_HOSTS.has(registrable) || [...FREE_HOSTS].some((h) => hostname.endsWith("." + h));
+  if (onFree && looksRandom(p.subdomain ?? "")) {
+    signals.push({ id: "random_subdomain", weight: 15, severity: "warning", text: "The site name looks machine-generated (random letters and numbers), typical of throwaway scam pages." });
   }
   for (const [name, re] of FORM_HOSTS) {
     if (re.test(hostAndPath)) {

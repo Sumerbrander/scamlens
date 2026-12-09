@@ -3,7 +3,7 @@
 
 import { parse } from "tldts";
 import { extract } from "./extract";
-import { analyseUrlStatic } from "./urlHeuristics";
+import { analyseUrlStatic, FREE_HOSTS } from "./urlHeuristics";
 import { domainAgeDays, fetchPage, pageSignals, threatLookup } from "./network";
 import { scanText } from "./textPatterns";
 import { maxLevel, scoreSignals, sortSignals } from "./score";
@@ -56,18 +56,30 @@ async function analyseUrl(url: string, threatHits: Awaited<ReturnType<typeof thr
     signals.push({ id: "download_served", weight: 40, severity: "critical", text: "Opening the link starts a file download instead of a web page. Don't install it." });
   }
 
+  const finalHost = finalUrl ? new URL(finalUrl).hostname : s.hostname;
+  const onFreeHost = FREE_HOSTS.has(finalReg) || [...FREE_HOSTS].some((h) => finalHost.endsWith("." + h));
+
   let pageTitle: string | undefined;
   if (page.html && finalUrl) {
     const ps = pageSignals(page.html, finalUrl, BRANDS.map((b) => b.name));
     pageTitle = ps.title;
+    const title = ps.title ?? "";
+    // Hosting providers (Cloudflare, Google, etc.) already replaced the page with a phishing warning.
+    if (/suspected phishing|phishing (site|warning|attempt)|deceptive site|dangerous site|reported (as )?(phishing|malicious)|site (has been )?(suspended|disabled) for (abuse|phishing)/i.test(title)) {
+      signals.push({ id: "provider_warning", weight: 70, severity: "critical", text: `The website's own hosting company has already replaced this page with a warning ("${title}"). It was reported as a scam.` });
+    }
+    const lureTitle = !finalOfficial && /\b(sign ?in|log ?in|login|verify|verification|secure|security|account|wallet|webmail|mailbox|voicemail|pdf viewer|shared (a )?document|docusign|invoice|payment|banking|bank|unlock|suspended|recovery|claim|airdrop|reward)\b/i.test(title);
+    if (lureTitle && !signals.some((x) => x.id === "provider_warning")) {
+      signals.push({ id: "lure_title", weight: 15, severity: "warning", text: `The page calls itself "${title}", a kind of page scammers often fake, on a site that isn't an official one.` });
+    }
     if (ps.sensitiveFields.length && !finalOfficial) {
       const secrets = ps.sensitiveFields.filter((f) => ["BVN", "OTP", "PIN", "card number", "CVV", "seed phrase", "password", "card expiry"].includes(f));
       if (secrets.length) {
         const brandTitle = ps.brandMentions.length ? ` while calling itself ${ps.brandMentions[0]}` : "";
         signals.push({
           id: ps.brandMentions.length || secrets.some((x) => x !== "password") ? "secrets_on_unofficial" : "login_form",
-          weight: ps.brandMentions.length ? 50 : secrets.some((x) => x !== "password") ? 35 : 10,
-          severity: ps.brandMentions.length || secrets.some((x) => x !== "password") ? "critical" : "info",
+          weight: ps.brandMentions.length ? 50 : secrets.some((x) => x !== "password") ? 35 : onFreeHost || lureTitle ? 25 : 10,
+          severity: ps.brandMentions.length || secrets.some((x) => x !== "password") ? "critical" : onFreeHost || lureTitle ? "warning" : "info",
           text: `The page asks for your ${secrets.join(", ")}${brandTitle}, but it is not an official website.`,
         });
       }
@@ -93,7 +105,8 @@ async function analyseUrl(url: string, threatHits: Awaited<ReturnType<typeof thr
   }
 
   let ageDays: number | undefined;
-  if (!finalOfficial && !brandForOfficialDomain(finalReg)) {
+  // Domain age says nothing about a page on shared hosting (pages.dev is old; the page isn't).
+  if (!finalOfficial && !brandForOfficialDomain(finalReg) && !onFreeHost) {
     const age = await domainAgeDays(finalReg);
     ageDays = age.days;
     if (age.days !== undefined) {
