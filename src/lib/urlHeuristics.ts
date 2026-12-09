@@ -7,7 +7,7 @@ import { Signal } from "./types";
 export const SHORTENERS = new Set([
   "bit.ly", "tinyurl.com", "t.co", "cutt.ly", "rb.gy", "is.gd", "shorturl.at", "tiny.cc", "ow.ly", "buff.ly",
   "rebrand.ly", "s.id", "t.ly", "bit.do", "shorte.st", "v.gd", "qrco.de", "tinyurl.is", "shrtco.de", "short.gy",
-  "bl.ink", "lnkd.in", "trib.al", "soo.gd", "clck.ru", "u.to", "goo.su", "surl.li", "linktr.ee", "bitly.ws",
+  "bl.ink", "lnkd.in", "urlto.me", "shorturl.asia", "tinu.be", "cutt.us", "n9.cl", "l.ead.me", "trib.al", "soo.gd", "clck.ru", "u.to", "goo.su", "surl.li", "linktr.ee", "bitly.ws",
 ]);
 
 // Free hosting / site builders where anyone can publish a page in minutes.
@@ -18,7 +18,7 @@ export const FREE_HOSTS = new Set([
   "carrd.co", "wordpress.com", "web.core.windows.net", "azurewebsites.net", "herokuapp.com", "onrender.com",
   "fly.dev", "surge.sh", "tiiny.site", "jimdosite.com", "site123.me", "yolasite.com", "ipfs.io", "dweb.link",
   "r2.dev", "appspot.com", "translate.goog", "sharepoint.com", "my.canva.site", "canva.site", "notion.site",
-  "typedream.app", "start.page", "glide.page", "webcindario.com", "byethost.com", "epizy.com", "infinityfreeapp.com",
+  "typedream.app", "start.page", "gitbook.io", "craftum.io", "whf.bz", "wasmer.app", "tilda.ws", "webnode.page", "ukit.me", "mobirisesite.com", "teachable.com", "weeblysite.com", "wix.com", "bubbleapps.io", "lovable.app", "bolt.host", "w3spaces.com", "glide.page", "webcindario.com", "byethost.com", "epizy.com", "infinityfreeapp.com",
 ]);
 
 // Shared document/form services abused to host phishing forms.
@@ -37,6 +37,7 @@ export const RISKY_TLDS = new Set([
 ]);
 
 const SENSITIVE_WORDS = [
+  "logiin", "loigen", "loggin", "lgin", "sigin", "verifiy", "acount", "acc0unt", "secur3",
   "login", "log-in", "signin", "sign-in", "verify", "verification", "validate", "update", "secure", "security",
   "account", "unlock", "suspend", "suspended", "restore", "confirm", "bvn", "nin", "otp", "pin", "token", "kyc",
   "reward", "bonus", "claim", "gift", "promo", "giveaway", "airdrop", "wallet", "refund", "grant", "loan",

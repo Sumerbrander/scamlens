@@ -78,6 +78,10 @@ export const BRANDS: Brand[] = [
   // Crypto
   { name: "Binance", category: "crypto", domains: ["binance.com"], keywords: ["binance"] },
   { name: "Bybit", category: "crypto", domains: ["bybit.com"], keywords: ["bybit"] },
+  { name: "Coinbase", category: "crypto", domains: ["coinbase.com"], keywords: ["coinbase"] },
+  { name: "KuCoin", category: "crypto", domains: ["kucoin.com"], keywords: ["kucoin", "kukcion"] },
+  { name: "Blockchain.com", category: "crypto", domains: ["blockchain.com"], keywords: ["blockchaincom", "blockchain-wallet"] },
+  { name: "Roblox", category: "tech", domains: ["roblox.com"], keywords: ["roblox"] },
   { name: "Trust Wallet", category: "crypto", domains: ["trustwallet.com"], keywords: ["trustwallet"] },
   { name: "MetaMask", category: "crypto", domains: ["metamask.io"], keywords: ["metamask"] },
 ];
