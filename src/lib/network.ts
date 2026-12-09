@@ -239,11 +239,11 @@ interface FeedCache {
 const feeds: Record<string, FeedCache | undefined> = {};
 const FEED_TTL = 60 * 60 * 1000;
 
-async function loadFeed(name: string, url: string): Promise<FeedCache | undefined> {
+async function loadFeed(name: string, url: string, headers: Record<string, string> = {}): Promise<FeedCache | undefined> {
   const cached = feeds[name];
   if (cached && Date.now() - cached.fetchedAt < FEED_TTL) return cached;
   try {
-    const r = await ufetch(url, { signal: AbortSignal.timeout(8000), headers: { "user-agent": "ScamLens/0.1" } });
+    const r = await ufetch(url, { signal: AbortSignal.timeout(8000), headers: { "user-agent": "ScamLens/0.1", ...headers } });
     if (!r.ok) return cached;
     const text = await r.text();
     const urls = new Set<string>();
@@ -268,12 +268,18 @@ async function loadFeed(name: string, url: string): Promise<FeedCache | undefine
   }
 }
 
-export async function feedStatus() {
+// abuse.ch asks every client to send a free Auth-Key (created at auth.abuse.ch).
+function loadUrlhaus() {
+  const key = process.env.URLHAUS_AUTH_KEY;
+  return loadFeed("urlhaus", "https://urlhaus.abuse.ch/downloads/text_online/", key ? { "Auth-Key": key } : {});
+}
+
+export async function feedStatus(samples = 1) {
   const [urlhaus, openphish] = await Promise.all([
-    loadFeed("urlhaus", "https://urlhaus.abuse.ch/downloads/text_online/"),
+    loadUrlhaus(),
     loadFeed("openphish", "https://openphish.com/feed.txt"),
   ]);
-  const sample = (f?: FeedCache) => (f ? [...f.urls].slice(0, 1) : []);
+  const sample = (f?: FeedCache) => (f ? [...f.urls].sort(() => Math.random() - 0.5).slice(0, samples) : []);
   return {
     urlhaus: { urls: urlhaus?.urls.size ?? 0, sample: sample(urlhaus) },
     openphish: { urls: openphish?.urls.size ?? 0, sample: sample(openphish) },
@@ -290,7 +296,7 @@ export interface ThreatHit {
 export async function threatLookup(urls: string[]): Promise<Map<string, ThreatHit[]>> {
   const out = new Map<string, ThreatHit[]>();
   const [urlhaus, openphish] = await Promise.all([
-    loadFeed("urlhaus", "https://urlhaus.abuse.ch/downloads/text_online/"),
+    loadUrlhaus(),
     loadFeed("openphish", "https://openphish.com/feed.txt"),
   ]);
   for (const u of urls) {

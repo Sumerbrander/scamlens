@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
   if (limited(ip)) {
     return NextResponse.json({ error: "Too many checks in a minute. Please wait a little and try again." }, { status: 429 });
   }
-  let body: { input?: unknown };
+  let body: { input?: unknown; skipThreatLists?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -32,7 +32,8 @@ export async function POST(req: NextRequest) {
   if (input.length > 5000) return NextResponse.json({ error: "That's too long. Paste up to 5,000 characters." }, { status: 400 });
 
   try {
-    const report = await runCheck(input);
+    // skipThreatLists lets the eval script measure detection without the blocklists.
+    const report = await runCheck(input, { skipThreatLists: body.skipThreatLists === true });
     return NextResponse.json(report, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     console.error("check failed", e);

@@ -14,10 +14,12 @@ import { writeWithClaude } from "./aiReport";
 
 const MAX_URLS = 5;
 const cache = new Map<string, { at: number; report: UrlReport }>();
+// Cache key includes whether threat lists were used, so eval runs don't pollute real results.
 const CACHE_MS = 24 * 60 * 60 * 1000;
 
 async function analyseUrl(url: string, threatHits: Awaited<ReturnType<typeof threatLookup>>): Promise<UrlReport> {
-  const hit = cache.get(url);
+  const ck = (threatHits.size ? "t:" : "n:") + url;
+  const hit = cache.get(ck);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.report;
 
   const s = analyseUrlStatic(url);
@@ -124,7 +126,7 @@ async function analyseUrl(url: string, threatHits: Awaited<ReturnType<typeof thr
     level,
     score,
   };
-  cache.set(url, { at: Date.now(), report });
+  cache.set(ck, { at: Date.now(), report });
   if (cache.size > 2000) cache.delete(cache.keys().next().value!);
   return report;
 }
@@ -160,16 +162,16 @@ function adviceFor(level: RiskLevel, ctx: { hasUrl: boolean; hasAccount: boolean
   return [...new Set(out)];
 }
 
-export async function runCheck(input: string, opts: { useAi?: boolean } = {}): Promise<CheckReport> {
+export async function runCheck(input: string, opts: { useAi?: boolean; skipThreatLists?: boolean } = {}): Promise<CheckReport> {
   const text = input.slice(0, 5000);
   const ex = extract(text);
   const urls = ex.urls.slice(0, MAX_URLS);
 
-  const threatHits = urls.length ? await threatLookup(urls) : new Map();
+  const threatHits = urls.length && !opts.skipThreatLists ? await threatLookup(urls) : new Map();
   const urlReports = await Promise.all(urls.map((u) => analyseUrl(u, threatHits)));
   // Threat lookups for redirect destinations not known up front
   const finals = urlReports.map((r) => r.finalUrl).filter((f): f is string => !!f && !urls.includes(f));
-  if (finals.length) {
+  if (finals.length && !opts.skipThreatLists) {
     const more = await threatLookup(finals);
     for (const r of urlReports) {
       const h = r.finalUrl ? more.get(r.finalUrl) : undefined;
