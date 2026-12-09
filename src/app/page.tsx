@@ -16,22 +16,24 @@ const FAQ: Array<[string, string]> = [
   ],
   [
     "Can ScamLens check SMS and WhatsApp messages?",
-    "Yes. Paste the whole message. We check any links in it, and look for common tricks: requests for your OTP or BVN, threats that your account will be blocked, \"I sent money to you by mistake\" refunds, fake credit alerts, prizes, loans, jobs and investment schemes.",
+    "Yes. Paste the whole message. We check any links in it, and look for common tricks: requests for your OTP, PIN or ID numbers, threats that your account will be blocked, \"I sent money to you by mistake\" refunds, fake credit alerts, prizes, loans, jobs and investment schemes.",
   ],
   [
     "I already clicked a scam link. What should I do?",
-    "Don't enter any details. If you already typed a password, PIN, OTP or card number, call your bank immediately to block your card and accounts, change your passwords, and report it to your bank and the EFCC.",
+    "Don't enter any details. If you already typed a password, PIN, OTP or card number, call your bank immediately to block your card and accounts, change your passwords, and report it to your bank and your local police or cybercrime unit.",
   ],
   ["Is ScamLens free?", "Yes, ScamLens is free to use, with no sign-up."],
 ];
 
 const SCAMS = [
-  ["Fake bank and BVN update links", "\"Your account is restricted, verify your BVN here.\" The link goes to a copy of your bank's website that steals your login, PIN and OTP."],
-  ["Wrong transfer refunds", "\"I sent ₦45,000 to your account by mistake, please send it back.\" The alert is fake, or the money came from a stolen account."],
-  ["Prizes, promos and free data", "\"You've won ₦250,000 in the anniversary promo. Pay a small delivery fee to claim it.\""],
+  ["Fake bank and account-locked links", "\"Your account is restricted, verify your details here.\" The link goes to a copy of your bank's website that steals your login, PIN and one-time codes."],
+  ["Parcel and delivery texts", "\"Your package is on hold, pay a small fee to release it.\" Fake courier and postal messages are one of the most common scams worldwide."],
+  ["Wrong transfer refunds", "\"I sent money to your account by mistake, please send it back.\" The alert is fake, or the money came from a stolen account."],
+  ["Prizes, promos and gifts", "\"You've won a prize in our anniversary promo. Pay a small fee to claim it.\" You can't win a draw you never entered."],
   ["Fake jobs and loans", "Easy money for liking posts, or an instant loan with no collateral, both of which need a \"registration\" or \"processing\" fee first."],
-  ["Investment schemes", "\"Guaranteed 30% weekly returns\" on crypto or forex. No honest investment guarantees profit."],
-  ["Impersonating CBN, EFCC or NIMC", "Agencies don't message you on WhatsApp to demand money, fines or your details."],
+  ["Investment and crypto schemes", "\"Guaranteed 30% weekly returns\" on crypto or forex. No honest investment guarantees profit."],
+  ["Account recovery and support scams", "\"Your WhatsApp, Instagram or Microsoft account will be deleted, appeal here.\" These pages steal your password and login codes."],
+  ["Fake government or tax messages", "Tax refunds, fines or ID-update demands by text or WhatsApp. Real agencies don't ask for money or your details this way."],
 ];
 
 export default function Home() {
@@ -64,15 +66,15 @@ export default function Home() {
           <ol className="list-decimal space-y-2 pl-5">
             <li><b>Follows the link safely</b> on our server, through any shortened links and hidden redirects, to find where it really goes.</li>
             <li><b>Checks scam blocklists</b> of known phishing and malware links, updated every hour.</li>
-            <li><b>Spots fake websites</b> that copy banks, fintechs, telcos and government agencies, including look-alike spellings like &quot;rnoniepoint&quot; or Cyrillic letters.</li>
+            <li><b>Spots fake websites</b> that copy banks, payment apps, delivery companies, social networks and government agencies, including look-alike spellings like &quot;rnoniepoint&quot; or Cyrillic letters.</li>
             <li><b>Checks the website&apos;s age, owner and hosting.</b> Most scam sites are only days old or sit on free website builders.</li>
-            <li><b>Reads the page</b> for forms that ask for your BVN, OTP, PIN, card or password, and for apps to download.</li>
+            <li><b>Reads the page</b> for forms that ask for your password, PIN, one-time code, ID number or card details, and for apps to download.</li>
             <li><b>Gives you a trust score, confidence level and next steps</b> you can share on WhatsApp.</li>
           </ol>
         </section>
 
         <section>
-          <h2 className="mb-3 text-xl font-semibold text-stone-900">Common scams in Nigeria</h2>
+          <h2 className="mb-3 text-xl font-semibold text-stone-900">Common scams to watch for</h2>
           <ul className="space-y-3">
             {SCAMS.map(([t, d]) => (
               <li key={t}>

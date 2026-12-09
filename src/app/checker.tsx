@@ -18,8 +18,8 @@ const SEV_DOT: Record<Severity, string> = {
 
 const EXAMPLES = [
   "https://gtbank-verify-account.xyz/login",
-  "Dear customer, your BVN has been blocked. Click http://bit.ly/cbn-unlock and enter your OTP within 24 hours to avoid permanent restriction.",
-  "Hello, I mistakenly sent ₦45,000 to your account. Please kindly send it back to 0123456789 Access Bank. God bless you.",
+  "Your parcel is on hold at customs. Pay the $2.99 release fee within 24 hours at http://bit.ly/parcel-release or it will be returned.",
+  "Hello, I mistakenly sent 450 dollars to your account. Please kindly send it back, I will give you the account details. God bless you.",
 ];
 
 // Android "Share to ScamLens" opens /?title=..&text=..&url=..
@@ -83,7 +83,7 @@ export function Checker() {
         </div>
         <h1 className="mt-4 text-[1.7rem] font-semibold leading-tight tracking-tight sm:text-3xl">Is this link legit? Check it before you click.</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-stone-600">
-          Paste a suspicious link, SMS, WhatsApp message or email. In seconds you get a trust score, how sure we are, and every check we ran: scam lists, fake bank websites, website age, hidden redirects and pages that ask for your BVN, OTP or PIN.
+          Paste a suspicious link, SMS, WhatsApp message or email. In seconds you get a trust score, how sure we are, and every check we ran: scam lists, fake bank websites, website age, hidden redirects and pages that ask for your password, PIN or one-time code.
         </p>
       </header>
 

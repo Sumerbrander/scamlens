@@ -14,8 +14,8 @@ export const metadata: Metadata = {
   applicationName: "ScamLens",
   keywords: [
     "scam link checker", "is this link safe", "is this link legit", "check if a link is a scam", "phishing link checker",
-    "fake website checker", "check suspicious link", "URL checker", "scam checker Nigeria", "fake bank website",
-    "BVN scam", "WhatsApp scam checker", "SMS scam checker", "website legit checker",
+    "fake website checker", "check suspicious link", "URL checker", "fake bank website", "phishing site checker",
+    "WhatsApp scam checker", "SMS scam checker", "website legit checker",
   ],
   alternates: { canonical: "/" },
   manifest: "/manifest.webmanifest",
@@ -27,12 +27,12 @@ export const metadata: Metadata = {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
     images: [{ url: "/og.png", width: 1200, height: 630, alt: "ScamLens: is this link legit? Check it before you click." }],
-    locale: "en_NG",
+    locale: "en_US",
   },
   twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION, images: ["/og.png"] },
   appleWebApp: { capable: true, title: "ScamLens", statusBarStyle: "default" },
   icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
-  verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
+  verification: { google: "msHBLPCWbAAgSLbw9uKECoyyZMzfHrewKRns1LKytz4" },
 };
 
 export const viewport: Viewport = { themeColor: "#14532d", width: "device-width", initialScale: 1 };

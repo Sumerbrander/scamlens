@@ -210,7 +210,7 @@ function adviceFor(level: RiskLevel, ctx: { hasUrl: boolean; hasAccount: boolean
   const out: string[] = [];
   if (level === "high") {
     if (ctx.hasUrl) out.push("Don't open the link, and don't enter any details if you already did.");
-    out.push("Don't send money, airtime, or any codes (OTP, PIN, BVN).");
+    out.push("Don't send money, gift cards, airtime or any codes (one-time codes, PINs, ID numbers).");
   }
   if (ctx.ids.has("lookalike") || ctx.ids.has("brand_in_title") || ctx.ids.has("secrets_on_unofficial")) {
     out.push("If you need the real organisation, type its official website yourself or use its official app, not this link.");
@@ -222,11 +222,11 @@ function adviceFor(level: RiskLevel, ctx: { hasUrl: boolean; hasAccount: boolean
   if (level !== "low" && (ctx.ids.has("authority_impersonation") || ctx.ids.has("account_threat") || ctx.ids.has("nin_sim"))) {
     out.push("Call your bank or the agency using the number on the back of your card or on their official website.");
   }
-  if (level === "high") out.push("If you already shared details or paid, call your bank right away to block your card and accounts, then report it to the EFCC (efcc.gov.ng).");
+  if (level === "high") out.push("If you already shared details or paid, call your bank right away to block your card and accounts, then report it to your bank and your local police or cybercrime unit.");
   if (level === "suspicious") out.push("Verify with the sender through another channel you already trust before doing anything.");
   if (level === "low") {
     out.push("ScamLens didn't find warning signs, but that doesn't prove it's safe. New scams appear every day.");
-    out.push("Never share your OTP, PIN or BVN with anyone, even if the site looks real.");
+    out.push("Never share your one-time codes, PIN or passwords with anyone, even if the site looks real.");
   }
   return [...new Set(out)];
 }

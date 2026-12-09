@@ -50,7 +50,7 @@ const RULES: Rule[] = [
   },
   {
     id: "fake_alert", weight: 15, severity: "warning",
-    patterns: [/\b(credit alert|cr alert|acct?:?\s*\*{0,}\d|amt:?\s*(ngn|₦|n)\s?[\d,]+|avail(able)? bal)/i],
+    patterns: [/\b(credit alert|cr alert|acct?:?\s*\*{0,}\d|amt:?\s*(ngn|₦|n|usd|\$|£|€|gbp|eur|kes|ghs|zar)\s?[\d,]+|avail(able)? bal)/i],
     text: "It looks like a bank credit alert. Alerts can be faked easily: only trust the balance in your bank app.",
   },
   {
