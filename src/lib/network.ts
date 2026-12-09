@@ -238,17 +238,26 @@ interface FeedCache {
 }
 const feeds: Record<string, FeedCache | undefined> = {};
 const FEED_TTL = 60 * 60 * 1000;
+const feedErrors: Record<string, string | undefined> = {};
 
-async function loadFeed(name: string, url: string, headers: Record<string, string> = {}): Promise<FeedCache | undefined> {
+async function loadFeed(
+  name: string,
+  url: string,
+  headers: Record<string, string> = {},
+  parse: (text: string) => string[] = (t) => t.split("\n"),
+): Promise<FeedCache | undefined> {
   const cached = feeds[name];
   if (cached && Date.now() - cached.fetchedAt < FEED_TTL) return cached;
   try {
     const r = await ufetch(url, { signal: AbortSignal.timeout(8000), headers: { "user-agent": "ScamLens/0.1", ...headers } });
-    if (!r.ok) return cached;
+    if (!r.ok) {
+      feedErrors[name] = `HTTP ${r.status}`;
+      return cached;
+    }
     const text = await r.text();
     const urls = new Set<string>();
     const hosts = new Set<string>();
-    for (const line of text.split("\n")) {
+    for (const line of parse(text)) {
       const l = line.trim();
       if (!l || l.startsWith("#")) continue;
       const n = normaliseUrl(l);
@@ -262,16 +271,48 @@ async function loadFeed(name: string, url: string, headers: Record<string, strin
     }
     const fc = { urls, hosts, fetchedAt: Date.now() };
     feeds[name] = fc;
+    feedErrors[name] = urls.size ? undefined : "empty response";
     return fc;
-  } catch {
+  } catch (e) {
+    feedErrors[name] = e instanceof Error ? e.name : "fetch failed";
     return cached;
   }
 }
 
 // abuse.ch asks every client to send a free Auth-Key (created at auth.abuse.ch).
-function loadUrlhaus() {
-  const key = process.env.URLHAUS_AUTH_KEY;
-  return loadFeed("urlhaus", "https://urlhaus.abuse.ch/downloads/text_online/", key ? { "Auth-Key": key } : {});
+async function loadUrlhaus() {
+  const key = process.env.URLHAUS_AUTH_KEY?.trim();
+  if (!key) return undefined;
+  // abuse.ch retired /downloads/text_online/ (HTTP 410). The current export puts
+  // the key in the path; recent.csv lists URLs added lately with their status.
+  // abuse.ch is moving to api.spamhaus.com, so try both hosts.
+  const k = encodeURIComponent(key);
+  const candidates = [
+    `https://urlhaus-api.abuse.ch/v2/files/exports/${k}/recent.csv`,
+    `https://api.spamhaus.com/urlhaus/v2/files/exports/${k}/recent.csv`,
+  ];
+  const errors: string[] = [];
+  for (const [i, url] of candidates.entries()) {
+    const f = await loadFeed("urlhaus", url, {}, csvOnlineUrls);
+    if (f?.urls.size) {
+      feedErrors.urlhaus = undefined;
+      return f;
+    }
+    errors.push(`#${i + 1} ${feedErrors.urlhaus ?? "no data"}`);
+  }
+  feedErrors.urlhaus = errors.join("; ");
+  return feeds.urlhaus;
+}
+
+// URLhaus CSV rows: "id","dateadded","url","url_status",... Keep online URLs only.
+export function csvOnlineUrls(text: string): string[] {
+  const out: string[] = [];
+  for (const line of text.split("\n")) {
+    if (!line || line.startsWith("#")) continue;
+    const cols = [...line.matchAll(/"((?:[^"]|"")*)"/g)].map((m) => m[1].replace(/""/g, '"'));
+    if (cols.length >= 4 && cols[3] === "online") out.push(cols[2]);
+  }
+  return out;
 }
 
 export async function feedStatus(samples = 1) {
@@ -281,7 +322,7 @@ export async function feedStatus(samples = 1) {
   ]);
   const sample = (f?: FeedCache) => (f ? [...f.urls].sort(() => Math.random() - 0.5).slice(0, samples) : []);
   return {
-    urlhaus: { urls: urlhaus?.urls.size ?? 0, sample: sample(urlhaus) },
+    urlhaus: { urls: urlhaus?.urls.size ?? 0, sample: sample(urlhaus), keySet: !!process.env.URLHAUS_AUTH_KEY, error: feedErrors.urlhaus ?? null },
     openphish: { urls: openphish?.urls.size ?? 0, sample: sample(openphish) },
     safeBrowsing: !!process.env.GOOGLE_SAFE_BROWSING_KEY,
     claude: !!process.env.ANTHROPIC_API_KEY,

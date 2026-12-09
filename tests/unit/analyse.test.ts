@@ -1,3 +1,4 @@
+process.env.URLHAUS_AUTH_KEY = "test-key";
 // End-to-end analysis with the network mocked: shortener → phishing page.
 import { describe, expect, it, vi } from "vitest";
 
@@ -13,7 +14,7 @@ function res(status: number, headers: Record<string, string>, body = "") {
 vi.mock("undici", () => {
   class Agent {}
   const fetch = vi.fn(async (url: string) => {
-    if (url.startsWith("https://urlhaus.abuse.ch")) return res(200, {}, "# feed\nhttp://known-bad.example.top/x\n");
+    if (url.startsWith("https://urlhaus-api.abuse.ch")) return res(200, {}, "# feed\n\"1\",\"2026-12-09\",\"http://known-bad.example.top/x\",\"online\",\"\",\"malware_download\",\"\",\"\",\"\"\n");
     if (url.startsWith("https://openphish.com")) return res(200, {}, "");
     if (url.startsWith("https://rdap.org/domain/gtbank-bvn-check.xyz"))
       return res(200, { "content-type": "application/rdap+json" }, JSON.stringify({ events: [{ eventAction: "registration", eventDate: new Date(Date.now() - 4 * 86400000).toISOString() }] }));
