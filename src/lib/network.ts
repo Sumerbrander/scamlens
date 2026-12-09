@@ -7,6 +7,8 @@ import { Agent, fetch as ufetch } from "undici";
 import { parse } from "tldts";
 import { isAllowedPort, isBlockedHostname, isBlockedIp } from "./ssrf";
 import { normaliseUrl } from "./extract";
+import { brandForOfficialDomain } from "./brands";
+import { URLHAUS_BLOB_KEY, URLHAUS_BLOB_STORE, type StoredFeed } from "./urlhausFeed";
 
 const UA =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36";
@@ -279,40 +281,45 @@ async function loadFeed(
   }
 }
 
-// abuse.ch asks every client to send a free Auth-Key (created at auth.abuse.ch).
-async function loadUrlhaus() {
-  const key = process.env.URLHAUS_AUTH_KEY?.trim();
-  if (!key) return undefined;
-  // abuse.ch retired /downloads/text_online/ (HTTP 410). The current export puts
-  // the key in the path; recent.csv lists URLs added lately with their status.
-  // abuse.ch is moving to api.spamhaus.com, so try both hosts.
-  const k = encodeURIComponent(key);
-  const candidates = [
-    `https://urlhaus-api.abuse.ch/v2/files/exports/${k}/recent.csv`,
-    `https://api.spamhaus.com/urlhaus/v2/files/exports/${k}/recent.csv`,
-  ];
-  const errors: string[] = [];
-  for (const [i, url] of candidates.entries()) {
-    const f = await loadFeed("urlhaus", url, {}, csvOnlineUrls);
-    if (f?.urls.size) {
-      feedErrors.urlhaus = undefined;
-      return f;
+// Read the URLhaus list that netlify/functions/refresh-urlhaus.mts stores.
+async function loadUrlhaus(): Promise<FeedCache | undefined> {
+  if (!process.env.URLHAUS_AUTH_KEY) return undefined;
+  const cached = feeds.urlhaus;
+  if (cached && Date.now() - cached.fetchedAt < 10 * 60 * 1000) return cached;
+  try {
+    const { getStore } = await import("@netlify/blobs");
+    const data = (await Promise.race([
+      getStore(URLHAUS_BLOB_STORE).get(URLHAUS_BLOB_KEY, { type: "json" }),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("blob read timed out")), 2500)),
+    ])) as StoredFeed | null;
+    if (!data) {
+      feedErrors.urlhaus = "not fetched yet";
+      return cached;
     }
-    errors.push(`#${i + 1} ${feedErrors.urlhaus ?? "no data"}`);
+    feedErrors.urlhaus = data.error;
+    const fc = toFeedCache(data.urls);
+    feeds.urlhaus = fc;
+    return fc;
+  } catch (e) {
+    feedErrors.urlhaus = e instanceof Error ? e.message.slice(0, 80) : "blob read failed";
+    return cached;
   }
-  feedErrors.urlhaus = errors.join("; ");
-  return feeds.urlhaus;
 }
 
-// URLhaus CSV rows: "id","dateadded","url","url_status",... Keep online URLs only.
-export function csvOnlineUrls(text: string): string[] {
-  const out: string[] = [];
-  for (const line of text.split("\n")) {
-    if (!line || line.startsWith("#")) continue;
-    const cols = [...line.matchAll(/"((?:[^"]|"")*)"/g)].map((m) => m[1].replace(/""/g, '"'));
-    if (cols.length >= 4 && cols[3] === "online") out.push(cols[2]);
+function toFeedCache(list: string[]): FeedCache {
+  const urls = new Set<string>();
+  const hosts = new Set<string>();
+  for (const line of list) {
+    const n = normaliseUrl(line.trim());
+    if (!n) continue;
+    urls.add(n.replace(/\/$/, ""));
+    try {
+      hosts.add(new URL(n).hostname);
+    } catch {
+      /* skip */
+    }
   }
-  return out;
+  return { urls, hosts, fetchedAt: Date.now() };
 }
 
 export async function feedStatus(samples = 1) {
@@ -343,6 +350,21 @@ export interface ThreatHit {
   match: "url" | "host";
 }
 
+// Big shared sites where one bad file says nothing about the rest of the site.
+// Threat-list hits on these count only for the exact URL, not the whole host.
+const SHARED_HOSTS = new Set([
+  "githubusercontent.com", "github.com", "gitlab.com", "bitbucket.org", "google.com", "googleusercontent.com",
+  "googleapis.com", "dropbox.com", "dropboxusercontent.com", "discordapp.com", "discordapp.net", "discord.com",
+  "microsoft.com", "live.com", "sharepoint.com", "1drv.ms", "onedrive.com", "mediafire.com", "mega.nz",
+  "amazonaws.com", "cloudfront.net", "azureedge.net", "windows.net", "sourceforge.net", "telegram.org", "t.me",
+  "facebook.com", "fbcdn.net", "whatsapp.net", "box.com", "wetransfer.com", "archive.org", "pastebin.com",
+]);
+
+function isSharedHost(host: string) {
+  const domain = parse(host).domain ?? host;
+  return SHARED_HOSTS.has(domain) || !!brandForOfficialDomain(domain);
+}
+
 export async function threatLookup(urls: string[]): Promise<Map<string, ThreatHit[]>> {
   const out = new Map<string, ThreatHit[]>();
   const [urlhaus, openphish] = await Promise.all([
@@ -356,7 +378,7 @@ export async function threatLookup(urls: string[]): Promise<Map<string, ThreatHi
     for (const [src, feed] of [["URLhaus (abuse.ch)", urlhaus], ["OpenPhish", openphish]] as const) {
       if (!feed) continue;
       if (feed.urls.has(key)) hits.push({ source: src, match: "url" });
-      else if (feed.hosts.has(host)) hits.push({ source: src, match: "host" });
+      else if (feed.hosts.has(host) && !isSharedHost(host)) hits.push({ source: src, match: "host" });
     }
     out.set(u, hits);
   }

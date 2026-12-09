@@ -11,6 +11,10 @@ function res(status: number, headers: Record<string, string>, body = "") {
   return new Response(body, { status, headers });
 }
 
+vi.mock("@netlify/blobs", () => ({
+  getStore: () => ({ get: async () => ({ fetchedAt: "2026-12-09", urls: ["http://known-bad.example.top/x"] }) }),
+}));
+
 vi.mock("undici", () => {
   class Agent {}
   const fetch = vi.fn(async (url: string) => {

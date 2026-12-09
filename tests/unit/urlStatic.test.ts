@@ -40,7 +40,7 @@ describe("throwaway free-hosting pages", () => {
   });
 });
 
-import { csvOnlineUrls } from "@/lib/network";
+import { csvOnlineUrls } from "@/lib/urlhausFeed";
 describe("URLhaus CSV", () => {
   it("keeps only online URLs", () => {
     const csv = '# header\n"1","2026-12-09 10:00:00","http://bad.example/x.exe","online","2026","malware_download","exe","https://urlhaus.abuse.ch/url/1/","me"\n"2","2026-12-09","http://old.example/","offline","","x","","",""\n';
