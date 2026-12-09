@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION, images: ["/og.png"] },
   appleWebApp: { capable: true, title: "ScamLens", statusBarStyle: "default" },
   icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
-  verification: { google: "msHBLPCWbAAgSLbw9uKECoyyZMzfHrewKRns1LKytz4" },
+  verification: { google: "72skQ5CBColjmVTzr7KvEI7Ysoewp-QI9r3PL-1drWQ" },
 };
 
 export const viewport: Viewport = { themeColor: "#14532d", width: "device-width", initialScale: 1 };
