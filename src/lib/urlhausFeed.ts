@@ -44,7 +44,7 @@ export async function refreshUrlhaus(minAgeMs = 0) {
     // URLs, stopping before the function's 30 s limit; rows from the cut-off
     // part are old and almost all offline anyway.
     const deadline = Date.now() + 20_000;
-    const r = await fetch(urlhausExportUrl(key), { headers: { "user-agent": "ScamLens/0.1" } });
+    const r = await fetch(urlhausExportUrl(key), { headers: { "user-agent": "Clickwary/0.1" } });
     if (!r.ok || !r.body) throw new Error(`HTTP ${r.status}`);
     const urls: string[] = [];
     const decoder = new TextDecoder();

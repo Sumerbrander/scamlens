@@ -4,25 +4,25 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 const FAQ: Array<[string, string]> = [
   [
     "How do I know if a link is legit or a scam?",
-    "Paste it into ScamLens. We open the link safely on our server, follow any hidden redirects, and check it against scam blocklists, our list of official bank, telco and government websites, the website's age, its security certificate, and whether the page asks for passwords, PINs, OTPs, BVN or card details. You get a trust score out of 100 and a list of every check.",
+    "Paste it into Clickwary. We open the link safely on our server, follow any hidden redirects, and check it against scam blocklists, our list of official bank, telco and government websites, the website's age, its security certificate, and whether the page asks for passwords, PINs, OTPs, BVN or card details. You get a trust score out of 100 and a list of every check.",
   ],
   [
     "Is it safe to open a link to check it here?",
-    "Yes. ScamLens opens the link on its own server, not on your phone, and never downloads files. Nothing on the page can reach your device.",
+    "Yes. Clickwary opens the link on its own server, not on your phone, and never downloads files. Nothing on the page can reach your device.",
   ],
   [
     "What does the trust score mean?",
     "It's a 0 to 100 estimate built from the checks we ran. 60 and above means we found no warning signs; 21 to 59 means suspicious; 20 or below means it looks like a scam. The confidence level tells you how much evidence we had. We never call a link 100% safe, because new scam sites appear every day.",
   ],
   [
-    "Can ScamLens check SMS and WhatsApp messages?",
+    "Can Clickwary check SMS and WhatsApp messages?",
     "Yes. Paste the whole message. We check any links in it, and look for common tricks: requests for your OTP, PIN or ID numbers, threats that your account will be blocked, \"I sent money to you by mistake\" refunds, fake credit alerts, prizes, loans, jobs and investment schemes.",
   ],
   [
     "I already clicked a scam link. What should I do?",
     "Don't enter any details. If you already typed a password, PIN, OTP or card number, call your bank immediately to block your card and accounts, change your passwords, and report it to your bank and your local police or cybercrime unit.",
   ],
-  ["Is ScamLens free?", "Yes, ScamLens is free to use, with no sign-up."],
+  ["Is Clickwary free?", "Yes, Clickwary is free to use, with no sign-up."],
 ];
 
 const SCAMS = [
@@ -62,7 +62,7 @@ export default function Home() {
 
       <div className="mx-auto mt-14 w-full max-w-xl space-y-12 px-4 text-[15px] leading-relaxed text-stone-700">
         <section>
-          <h2 className="mb-3 text-xl font-semibold text-stone-900">How ScamLens checks a link</h2>
+          <h2 className="mb-3 text-xl font-semibold text-stone-900">How Clickwary checks a link</h2>
           <ol className="list-decimal space-y-2 pl-5">
             <li><b>Follows the link safely</b> on our server, through any shortened links and hidden redirects, to find where it really goes.</li>
             <li><b>Checks scam blocklists</b> of known phishing and malware links, updated every hour.</li>
@@ -97,7 +97,7 @@ export default function Home() {
         </section>
 
         <footer className="border-t border-stone-200 pt-6 text-xs leading-relaxed text-stone-500">
-          ScamLens gives a risk estimate, not a guarantee, and never calls anything &quot;safe&quot;. Your message text is checked and then discarded; it isn&apos;t stored.
+          Clickwary gives a risk estimate, not a guarantee, and never calls anything &quot;safe&quot;. Your message text is checked and then discarded; it isn&apos;t stored.
           Data sources: OpenPhish community feed, URLhaus (abuse.ch), domain registries (RDAP), crt.sh certificate logs.
           {" "}<a className="underline" href="https://github.com/Sumerbrander/scamlens">Source code</a>.
         </footer>

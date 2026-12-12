@@ -22,7 +22,7 @@ const EXAMPLES = [
   "Hello, I mistakenly sent 450 dollars to your account. Please kindly send it back, I will give you the account details. God bless you.",
 ];
 
-// Android "Share to ScamLens" opens /?title=..&text=..&url=..
+// Android "Share to Clickwary" opens /?title=..&text=..&url=..
 function sharedFromLocation(): string {
   const sp = new URLSearchParams(window.location.search);
   const parts = ["title", "text", "url"].map((k) => sp.get(k) ?? "").filter(Boolean);
@@ -78,7 +78,7 @@ export function Checker() {
       <header className="mb-6">
         <div className="flex items-center gap-2">
           <img src="/icon-192.png" alt="" width={28} height={28} className="rounded-lg" />
-          <span className="text-lg font-semibold tracking-tight">ScamLens</span>
+          <span className="text-lg font-semibold tracking-tight">Clickwary</span>
           <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-900">Free</span>
         </div>
         <h1 className="mt-4 text-[1.7rem] font-semibold leading-tight tracking-tight sm:text-3xl">Is this link legit? Check it before you click.</h1>
@@ -285,7 +285,7 @@ function Result({ report, refEl }: { report: CheckReport; refEl: React.RefObject
   const shown = showAll ? reasons : reasons.slice(0, 4);
 
   const shareText =
-    `ScamLens check: ${st.label.toUpperCase()} (trust score ${report.trustScore}/100, ${CONF_LABEL[report.confidence].toLowerCase()})\n${report.summary}\n\n` +
+    `Clickwary check: ${st.label.toUpperCase()} (trust score ${report.trustScore}/100, ${CONF_LABEL[report.confidence].toLowerCase()})\n${report.summary}\n\n` +
     report.whatToDo.slice(0, 3).map((w) => `• ${w}`).join("\n") +
     (typeof window !== "undefined" ? `\n\nCheck any link free: ${window.location.origin}` : "");
 

@@ -251,7 +251,7 @@ async function loadFeed(
   const cached = feeds[name];
   if (cached && Date.now() - cached.fetchedAt < FEED_TTL) return cached;
   try {
-    const r = await ufetch(url, { signal: AbortSignal.timeout(8000), headers: { "user-agent": "ScamLens/0.1", ...headers } });
+    const r = await ufetch(url, { signal: AbortSignal.timeout(8000), headers: { "user-agent": "Clickwary/0.1", ...headers } });
     if (!r.ok) {
       feedErrors[name] = `HTTP ${r.status}`;
       return cached;
@@ -390,7 +390,7 @@ export async function threatLookup(urls: string[]): Promise<Map<string, ThreatHi
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          client: { clientId: "scamlens", clientVersion: "0.1" },
+          client: { clientId: "clickwary", clientVersion: "0.1" },
           threatInfo: {
             threatTypes: ["MALWARE", "SOCIAL_ENGINEERING", "UNWANTED_SOFTWARE", "POTENTIALLY_HARMFUL_APPLICATION"],
             platformTypes: ["ANY_PLATFORM"],

@@ -1,6 +1,6 @@
 {
-  "name": "ScamLens",
-  "short_name": "ScamLens",
+  "name": "Clickwary",
+  "short_name": "Clickwary",
   "description": "Check a link or message for scam signs before you trust it.",
   "start_url": "/",
   "display": "standalone",

@@ -9,9 +9,9 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: SITE_TITLE, template: "%s | ScamLens" },
+  title: { default: SITE_TITLE, template: "%s | Clickwary" },
   description: SITE_DESCRIPTION,
-  applicationName: "ScamLens",
+  applicationName: "Clickwary",
   keywords: [
     "scam link checker", "is this link safe", "is this link legit", "check if a link is a scam", "phishing link checker",
     "fake website checker", "check suspicious link", "URL checker", "fake bank website", "phishing site checker",
@@ -23,14 +23,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: SITE_URL,
-    siteName: "ScamLens",
+    siteName: "Clickwary",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "ScamLens: is this link legit? Check it before you click." }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Clickwary: is this link legit? Check it before you click." }],
     locale: "en_US",
   },
   twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION, images: ["/og.png"] },
-  appleWebApp: { capable: true, title: "ScamLens", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Clickwary", statusBarStyle: "default" },
   icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
   verification: { google: "72skQ5CBColjmVTzr7KvEI7Ysoewp-QI9r3PL-1drWQ" },
 };

@@ -5,7 +5,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { CheckReport } from "./types";
 
-const SYSTEM = `You write short scam-risk reports for ScamLens, used mostly by Nigerians on phones.
+const SYSTEM = `You write short scam-risk reports for Clickwary, used by people worldwide, mostly on phones.
 Rules:
 - Use plain, friendly English a secondary-school student understands. No jargon.
 - The risk level is already decided; never change it, and never call anything "safe" or "legit".
@@ -36,7 +36,7 @@ export async function writeWithClaude(r: CheckReport, message?: string): Promise
       draftAdvice: r.whatToDo,
     };
     const userContent =
-      `Signals collected by ScamLens:\n${JSON.stringify(facts, null, 1)}` +
+      `Signals collected by Clickwary:\n${JSON.stringify(facts, null, 1)}` +
       (message ? `\n\n<user_message>\n${message.slice(0, 3000)}\n</user_message>` : "");
 
     const res = await client.messages.create({

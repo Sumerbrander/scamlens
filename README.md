@@ -1,11 +1,11 @@
-# ScamLens
+# Clickwary
 
 Paste a link, SMS, WhatsApp message or email and get a plain-English scam risk
 report (low / suspicious / high) with reasons and what to do. Links get the
 deepest checks; messages are scanned for Nigerian scam patterns. It never says
 "safe".
 
-Live: https://linkverdict.netlify.app
+Live: https://clickwary.netlify.app
 
 ## How a check works
 
@@ -44,7 +44,7 @@ See `.env.example`. Set them in Netlify, never in git.
 ```
 npm test            # unit tests + offline evals (106 legit sites, 40 scam / 40 genuine messages)
 npm run typecheck
-node evals/live-phish.mjs https://linkverdict.netlify.app 40   # live: current OpenPhish URLs, blocklists switched off
+node evals/live-phish.mjs https://clickwary.netlify.app 40   # live: current OpenPhish URLs, blocklists switched off
 ```
 
 Offline evals were tuned on the same fixtures, so treat them as regression

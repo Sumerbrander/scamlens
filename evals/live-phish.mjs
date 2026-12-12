@@ -1,6 +1,6 @@
-// Live eval: how many current phishing URLs does ScamLens catch WITHOUT the
+// Live eval: how many current phishing URLs does Clickwary catch WITHOUT the
 // blocklists (i.e. from lookalike, page, domain-age signals alone)?
-// Usage: node evals/live-phish.mjs https://linkverdict.netlify.app 30
+// Usage: node evals/live-phish.mjs https://clickwary.netlify.app 30
 const base = process.argv[2] ?? "http://localhost:3000";
 const n = Number(process.argv[3] ?? 30);
 const health = await (await fetch(`${base}/api/health?samples=${n}`)).json();

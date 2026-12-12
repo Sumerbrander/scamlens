@@ -225,7 +225,7 @@ function adviceFor(level: RiskLevel, ctx: { hasUrl: boolean; hasAccount: boolean
   if (level === "high") out.push("If you already shared details or paid, call your bank right away to block your card and accounts, then report it to your bank and your local police or cybercrime unit.");
   if (level === "suspicious") out.push("Verify with the sender through another channel you already trust before doing anything.");
   if (level === "low") {
-    out.push("ScamLens didn't find warning signs, but that doesn't prove it's safe. New scams appear every day.");
+    out.push("Clickwary didn't find warning signs, but that doesn't prove it's safe. New scams appear every day.");
     out.push("Never share your one-time codes, PIN or passwords with anyone, even if the site looks real.");
   }
   return [...new Set(out)];
